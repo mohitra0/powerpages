@@ -1,0 +1,311 @@
+<div class="row sectionBlockLayout text-left" style="display: flex; flex-wrap: wrap; min-height: auto; padding: 8px; width: 100%;">
+
+  <div class="container" style="display: flex; flex-wrap: wrap;"><div class="col-md-12 columnBlockLayout" style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px;">
+
+    <div class="row">
+
+      <div class="col-md-3">
+
+        <h5 style="padding-bottom: 20px;"><span><a href="/">く</a></span> <span><a href="/">🏠︎</a></span> / My Invoices </h5>
+
+      </div>
+
+      <div class="col-md-9 main-btns">
+
+         <button class="default" id="exportInvoicesBtn">📤 Export</button>
+
+         <button class="primary"><a href="/Payments/">✚ Submit Payment Proof</a></button>
+
+         <button class="secondary"><a href="/Create-Dispute/">✚ Create Dispute</a></button>
+
+      </div>
+
+    </div>
+
+    {% include 'entity_list' key: 'All Invoices View, Active Invoices View, Canceled Invoices View' isModern:'true' AISummaryTitle: 'AI Insights' isAISummaryExpanded: 'true' AISummaryChartTypes: '[1,2,3,4,5]' isAISummaryEnabled:'false' isNLSearchEnabled:'false' %}
+
+  </div></div>
+
+</div>
+
+<!-- Excel Export Script -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+<script>
+(function() {
+    'use strict';
+
+    // Initialize export functionality
+    function initExport() {
+        const exportBtn = document.getElementById('exportInvoicesBtn') || 
+                         document.querySelector('.main-btns button.default');
+        
+        if (!exportBtn) {
+            console.error('Export button not found');
+            return;
+        }
+
+        exportBtn.style.cursor = 'pointer';
+        exportBtn.title = 'Export invoices to Excel';
+        
+        exportBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            handleExport();
+        });
+
+        console.log('✅ Export functionality initialized');
+    }
+
+    // Handle export button click
+    function handleExport() {
+        const exportBtn = document.getElementById('exportInvoicesBtn') || 
+                         document.querySelector('.main-btns button.default');
+        const originalText = exportBtn.innerHTML;
+        
+        exportBtn.innerHTML = '⏳ Exporting...';
+        exportBtn.disabled = true;
+
+        // Wait for grid data to be ready
+        setTimeout(function() {
+            try {
+                const data = extractGridData();
+                
+                if (!data || data.length === 0) {
+                    alert('❌ No data found to export. Please wait for the list to load completely.');
+                    exportBtn.innerHTML = originalText;
+                    exportBtn.disabled = false;
+                    return;
+                }
+
+                // Export to Excel
+                exportToExcel(data);
+                
+                exportBtn.innerHTML = originalText;
+                exportBtn.disabled = false;
+            } catch (error) {
+                console.error('Export error:', error);
+                alert('❌ Export failed: ' + error.message);
+                exportBtn.innerHTML = originalText;
+                exportBtn.disabled = false;
+            }
+        }, 800);
+    }
+
+    // Extract data from Power Pages grid
+    function extractGridData() {
+        console.log('🔍 Searching for grid data...');
+        
+        // Find the grid container - Power Pages uses pages-grid component
+        const gridContainer = document.querySelector('pages-grid') || 
+                            document.querySelector('pages-native-container') ||
+                            document.querySelector('[role="grid"]');
+
+        if (!gridContainer) {
+            console.error('Grid container not found');
+            return [];
+        }
+
+        console.log('✅ Grid container found:', gridContainer.tagName);
+
+        // Get all rows
+        const allRows = gridContainer.querySelectorAll('[role="row"]');
+        console.log(`Found ${allRows.length} total rows`);
+
+        if (allRows.length === 0) {
+            return [];
+        }
+
+        // Extract headers
+        let headers = [];
+        let headerRow = null;
+        
+        for (let i = 0; i < allRows.length; i++) {
+            const row = allRows[i];
+            const columnHeaders = row.querySelectorAll('[role="columnheader"]');
+            
+            if (columnHeaders.length > 0) {
+                headerRow = row;
+                headers = Array.from(columnHeaders).map(function(cell) {
+                    let text = cell.textContent || cell.innerText || '';
+                    // Remove sort indicators and clean up
+                    text = text.replace(/[▲▼↑↓⬆⬇]/g, '').trim();
+                    return text;
+                }).filter(function(h) { return h.length > 0; });
+                break;
+            }
+        }
+
+        console.log('Headers found:', headers);
+
+        // Extract data rows
+        const data = [];
+        
+        for (let i = 0; i < allRows.length; i++) {
+            const row = allRows[i];
+            
+            // Skip header row
+            if (row === headerRow) continue;
+            
+            // Skip if this row has column headers
+            if (row.querySelector('[role="columnheader"]')) continue;
+            
+            // Get all cells in this row
+            const cells = row.querySelectorAll('[role="gridcell"]');
+            
+            if (cells.length === 0) continue;
+            
+            const rowData = {};
+            let hasData = false;
+            
+            for (let j = 0; j < cells.length; j++) {
+                const cell = cells[j];
+                const headerName = headers[j] || 'Column ' + (j + 1);
+                
+                // Get cell value
+                let value = cell.textContent || cell.innerText || '';
+                value = value.trim().replace(/\s+/g, ' ');
+                
+                // Check for links
+                const link = cell.querySelector('a');
+                if (link && link.textContent.trim()) {
+                    value = link.textContent.trim();
+                }
+                
+                rowData[headerName] = value;
+                
+                if (value.length > 0) {
+                    hasData = true;
+                }
+            }
+            
+            // Only add rows with data
+            if (hasData) {
+                data.push(rowData);
+            }
+        }
+
+        console.log(`✅ Extracted ${data.length} data rows`);
+        return data;
+    }
+
+    // Export data to Excel file
+    function exportToExcel(data) {
+        try {
+            // Check if SheetJS is loaded
+            if (typeof XLSX === 'undefined') {
+                console.warn('SheetJS not loaded, using CSV export');
+                exportToCSV(data);
+                return;
+            }
+
+            // Create workbook
+            const wb = XLSX.utils.book_new();
+            
+            // Convert data to worksheet
+            const ws = XLSX.utils.json_to_sheet(data);
+            
+            // Set column widths
+            const colWidths = [];
+            if (data.length > 0) {
+                Object.keys(data[0]).forEach(function(key) {
+                    colWidths.push({ wch: Math.min(Math.max(key.length, 10), 50) });
+                });
+            }
+            ws['!cols'] = colWidths;
+            
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, 'Invoices');
+            
+            // Generate filename with timestamp
+            const timestamp = new Date().toISOString().slice(0, 10);
+            const fileName = 'Invoices_Export_' + timestamp + '.xlsx';
+            
+            // Write and download file
+            XLSX.writeFile(wb, fileName);
+            
+            console.log('✅ Excel export completed');
+            alert('✅ Success! Exported ' + data.length + ' invoices to ' + fileName);
+            
+        } catch (error) {
+            console.error('XLSX export failed:', error);
+            exportToCSV(data);
+        }
+    }
+
+    // Fallback CSV export
+    function exportToCSV(data) {
+        if (data.length === 0) {
+            alert('No data to export');
+            return;
+        }
+
+        // Build CSV content
+        const headers = Object.keys(data[0]);
+        let csv = '\ufeff'; // UTF-8 BOM for Excel
+        
+        // Add headers
+        csv += headers.map(function(h) { return '"' + h + '"'; }).join(',') + '\n';
+        
+        // Add data rows
+        data.forEach(function(row) {
+            const values = headers.map(function(header) {
+                const value = (row[header] || '').toString();
+                return '"' + value.replace(/"/g, '""') + '"';
+            });
+            csv += values.join(',') + '\n';
+        });
+
+        // Create download
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        const timestamp = new Date().toISOString().slice(0, 10);
+        const fileName = 'Invoices_Export_' + timestamp + '.csv';
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', fileName);
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        console.log('✅ CSV export completed');
+        alert('✅ Success! Exported ' + data.length + ' invoices to ' + fileName);
+    }
+
+    // Wait for page and grid to load
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(initExport, 1500);
+        });
+    } else {
+        setTimeout(initExport, 1500);
+    }
+
+    // Also listen for Power Pages SDK initialization
+    if (window.Microsoft && window.Microsoft.Dynamic365 && window.Microsoft.Dynamic365.Portal) {
+        if (typeof window.Microsoft.Dynamic365.Portal.onPagesClientApiReady === 'function') {
+            window.Microsoft.Dynamic365.Portal.onPagesClientApiReady(function() {
+                setTimeout(initExport, 1000);
+            });
+        }
+    }
+
+})();
+</script>
+
+<style>
+.main-btns button.default:hover {
+    background: #e9e9e9;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.main-btns button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed !important;
+}
+</style>
+

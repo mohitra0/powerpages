@@ -1,0 +1,290 @@
+<script type="text/javascript">
+    (function () {
+        // ==========================================
+        // PROFILE PAGE CUSTOMIZATION (/profile/)
+        // ==========================================
+        if (window.location.pathname === '/profile' || window.location.pathname === '/profile/' || window.location.pathname === '/Profile/' || window.location.pathname === '/Profile') {
+
+            function customizeProfilePage() {
+                // ==========================================
+                // UI ADJUSTMENTS - SHIFT RIGHT & SCALE DOWN
+                // ==========================================
+
+                // Inject CSS styles for uniform shift and scale
+                if (!document.getElementById('profile-custom-styles')) {
+                    var styleSheet = document.createElement('style');
+                    styleSheet.id = 'profile-custom-styles';
+                    styleSheet.textContent = `
+                        /* Shift entire page content 250px to the right */
+                        body .container {
+                            margin-left: 250px !important;
+                            max-width: calc(100% - 270px) !important;
+                        }
+                        
+                        /* Profile section specific styling */
+                        body .container .well.profile-info img {
+                            width: 100px !important;
+                            height: 100px !important;
+                        }
+                        
+                        body .container .userFullName {
+                            font-size: 20px !important;
+                        }
+                        
+                        /* Form controls */
+                        body .container .form-control {
+                            font-size: 16px !important;
+                            padding: 6px 14px !important;
+                            height: auto !important;
+                        }
+                        
+                        /* Labels */
+                        body .container .field-label,
+                        body .container label {
+                            font-size: 16px !important;
+                        }
+                        
+                        /* Panel headings */
+                        body .container .panel-heading,
+                        body .container .panel-title {
+                            font-size: 18px !important;
+                            padding: 10px 18px !important;
+                        }
+                        
+                        /* List group items */
+                        body .container .list-group-item {
+                            font-size: 18px !important;
+                            padding: 10px 18px !important;
+                        }
+                        
+                        /* Headings */
+                        body .container h1 { font-size: 40px !important; }
+                        body .container h2 { font-size: 30px !important; }
+                        body .container h3 { font-size: 20px !important; }
+                        body .container h4 { font-size: 20px !important; }
+                        body .container h5 { font-size: 20px !important; }
+                        body .container h6 { font-size: 10px !important; }
+                        body .container legend { font-size: 28px !important; }
+                        
+                        /* Alerts */
+                        body .container .alert {
+                            font-size: 18px !important;
+                            padding: 14px !important;
+                        }
+                        
+                        /* Buttons */
+                        body .container .btn {
+                            font-size: 18px !important;
+                            padding: 6px 14px !important;
+                        }
+                        
+                        /* Weblinks */
+                        body .container .weblink-name {
+                            font-size: 18px !important;
+                        }
+                        
+                        /* Table cells */
+                        body .container td,
+                        body .container th {
+                            padding: 6px 10px !important;
+                            font-size: 18px !important;
+                        }
+                        
+                        /* Profile page heading */
+                        body .container .profile-page-heading {
+                            font-size: 24px !important;
+                        }
+                        
+                        /* Main content area */
+                        body .container #mainContent {
+                            font-size: 18px !important;
+                        }
+                        
+                        /* Email link */
+                        body .container a.text-primary {
+                            font-size: 18px !important;
+                        }
+                    `;
+                    document.head.appendChild(styleSheet);
+                }
+
+                // 1. REMOVE SIDEBAR ITEMS
+                // Remove "Register to be a partner" link
+                var weblinks = document.querySelectorAll('.weblink.list-group-item');
+                weblinks.forEach(function (link) {
+                    if (link.href && link.href.includes('register-to-be-a-partner')) {
+                        link.remove();
+                    }
+                });
+
+                // Remove Security panel items (Change email, Manage external auth) - keep only Change Password
+                var securityLinks = document.querySelectorAll('.nav-profile.list-group .list-group-item');
+                securityLinks.forEach(function (link) {
+                    if (link.href && (link.href.includes('ChangeEmail') || link.href.includes('ChangeLogin'))) {
+                        link.remove();
+                    }
+                });
+
+                // 2. REMOVE "Please provide some information about yourself" CONTENT
+                var pageCopy = document.querySelector('.xrm-editable-html.xrm-attribute.page-copy');
+                if (pageCopy) {
+                    pageCopy.remove();
+                }
+
+                // 3. MAKE ALL FORM FIELDS READ-ONLY (except keeping the values visible)
+                var formInputs = document.querySelectorAll('#ProfileFormView input[type="text"], #ProfileFormView input[type="email"], #ProfileFormView textarea');
+                formInputs.forEach(function (input) {
+                    input.setAttribute('readonly', 'readonly');
+                    input.setAttribute('disabled', 'disabled');
+                    input.style.backgroundColor = '#f5f5f5';
+                    input.style.cursor = 'not-allowed';
+                });
+
+                // 4. REMOVE SPECIFIC FIELDS: Title, Nickname, Website, Public Profile Copy, Preferred Languages
+                // Title (jobtitle)
+                var titleCell = document.querySelector('#jobtitle');
+                if (titleCell) {
+                    var titleRow = titleCell.closest('td');
+                    if (titleRow) titleRow.style.display = 'none';
+                }
+
+                // Nickname
+                var nicknameCell = document.querySelector('#nickname');
+                if (nicknameCell) {
+                    var nicknameRow = nicknameCell.closest('td');
+                    if (nicknameRow) nicknameRow.style.display = 'none';
+                }
+
+                // Website
+                var websiteCell = document.querySelector('#websiteurl');
+                if (websiteCell) {
+                    var websiteRow = websiteCell.closest('td');
+                    if (websiteRow) websiteRow.style.display = 'none';
+                }
+
+                // Public Profile Copy
+                var publicProfileCell = document.querySelector('#adx_publicprofilecopy');
+                if (publicProfileCell) {
+                    var publicProfileRow = publicProfileCell.closest('td');
+                    if (publicProfileRow) publicProfileRow.style.display = 'none';
+                }
+
+                // Preferred Languages (lookup field)
+                var preferredLangCell = document.querySelector('#adx_preferredlanguageid_name');
+                if (preferredLangCell) {
+                    var preferredLangRow = preferredLangCell.closest('td');
+                    if (preferredLangRow) preferredLangRow.style.display = 'none';
+                }
+
+                // 5. REMOVE "How may we contact you?" SECTION COMPLETELY
+                var marketingPanel = document.querySelector('#ContentContainer_MainContent_MainContent_ContentBottom_MarketingOptionsPanel');
+                if (marketingPanel) {
+                    marketingPanel.remove();
+                }
+
+                // 6. REMOVE UPDATE BUTTON
+                var updateButton = document.querySelector('#ContentContainer_MainContent_MainContent_ContentBottom_SubmitButton');
+                if (updateButton) {
+                    var actionsDiv = updateButton.closest('.actions');
+                    if (actionsDiv) {
+                        actionsDiv.remove();
+                    } else {
+                        updateButton.remove();
+                    }
+                }
+
+                // 7. HIDE empty table rows that might remain
+                var emptyRows = document.querySelectorAll('#ProfileFormView tr');
+                emptyRows.forEach(function (row) {
+                    var visibleCells = row.querySelectorAll('td:not([style*="display: none"]):not(.zero-cell)');
+                    var hasContent = false;
+                    visibleCells.forEach(function (cell) {
+                        if (cell.textContent.trim() !== '' && cell.querySelector('input, select, textarea')) {
+                            hasContent = true;
+                        }
+                    });
+                });
+            }
+
+            // Run customization
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', customizeProfilePage);
+            } else {
+                customizeProfilePage();
+            }
+
+            // MutationObserver backup for dynamic content
+            var observer = new MutationObserver(function (mutations, obs) {
+                customizeProfilePage();
+            });
+
+            observer.observe(document.documentElement, {
+                childList: true,
+                subtree: true
+            });
+
+            // Stop observing after 3 seconds to prevent performance issues
+            setTimeout(function () {
+                observer.disconnect();
+            }, 3000);
+        }
+
+        // ==========================================
+        // CHANGE PASSWORD PAGE - SHIFT RIGHT & REMOVE SIDEBAR
+        // ==========================================
+        if (window.location.pathname.includes('/Account/Manage/ChangePassword')) {
+            function customizeChangePasswordPage() {
+                // Inject CSS to shift content 250px to the right
+                if (!document.getElementById('change-password-custom-styles')) {
+                    var styleSheet = document.createElement('style');
+                    styleSheet.id = 'change-password-custom-styles';
+                    styleSheet.textContent = `
+                        /* Shift entire page content 250px to the right */
+                        body .container {
+                            margin-left: 250px !important;
+                            max-width: calc(100% - 270px) !important;
+                        }
+                        
+                        /* Page heading section */
+                        body .page-heading .container {
+                            margin-left: 250px !important;
+                            max-width: calc(100% - 270px) !important;
+                        }
+                    `;
+                    document.head.appendChild(styleSheet);
+                }
+
+                // Remove sidebar
+                var sidebar = document.querySelector('.col-md-4');
+                if (sidebar) {
+                    sidebar.remove();
+                    var mainContent = document.querySelector('.col-md-8');
+                    if (mainContent) {
+                        mainContent.classList.remove('col-md-8');
+                        mainContent.classList.add('col-md-12');
+                    }
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', customizeChangePasswordPage);
+            } else {
+                customizeChangePasswordPage();
+            }
+
+            var observer = new MutationObserver(function (mutations, obs) {
+                customizeChangePasswordPage();
+            });
+
+            observer.observe(document.documentElement, {
+                childList: true,
+                subtree: true
+            });
+
+            // Stop observing after 3 seconds to prevent performance issues
+            setTimeout(function () {
+                observer.disconnect();
+            }, 3000);
+        }
+    })();
+</script>

@@ -1,0 +1,402 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // REMOVE the entire "Add File" section completely
+        var fileCell = document.querySelector('.file-cell');
+        if (fileCell) {
+            // Find the parent row and remove it
+            var fileRow = fileCell.closest('.tr');
+            if (fileRow) {
+                fileRow.remove();
+                console.log('✅ Add File section removed');
+            } else {
+                // If .tr not found, remove the cell itself
+                fileCell.remove();
+                console.log('✅ Add File cell removed');
+            }
+        }
+
+        // Also remove by looking for the label "Add File"
+        var addFileLabel = document.querySelector('label[for="AttachFile"]');
+        if (addFileLabel) {
+            var parentCell = addFileLabel.closest('td');
+            if (parentCell) {
+                var parentRow = parentCell.closest('tr');
+                if (parentRow) {
+                    parentRow.remove();
+                    console.log('✅ Add File row removed by label');
+                }
+            }
+        }
+
+        // Remove the file upload button if it exists
+        var uploadButton = document.getElementById('UploadButton');
+        if (uploadButton) {
+            var parentCell = uploadButton.closest('td');
+            if (parentCell) {
+                var parentRow = parentCell.closest('tr');
+                if (parentRow) {
+                    parentRow.remove();
+                    console.log('✅ Upload button row removed');
+                }
+            }
+        }
+
+        // Remove any fieldset or section containing file upload
+        var allFieldsets = document.querySelectorAll('fieldset');
+        allFieldsets.forEach(function (fieldset) {
+            if (fieldset.textContent.includes('Add File') ||
+                fieldset.querySelector('#AttachFile') ||
+                fieldset.querySelector('.file-upload-area')) {
+                fieldset.remove();
+                console.log('✅ File upload fieldset removed');
+            }
+        });
+
+        // REMOVE ALL metadata sections (timestamp and author) from anywhere on the page
+        var metadataSections = document.querySelectorAll('.metadata, .col-sm-3.metadata');
+        metadataSections.forEach(function (metadata) {
+            metadata.remove();
+            console.log('✅ Metadata (timestamp/author) removed');
+        });
+
+        // Also remove any divs with class "postedon" or "createdby"
+        var postedOnSections = document.querySelectorAll('.postedon, .createdby');
+        postedOnSections.forEach(function (section) {
+            section.remove();
+            console.log('✅ Posted/Created metadata removed');
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Get the form and submit button
+        var form = document.getElementById('liquid_form');
+        var updateButton = document.getElementById('UpdateButton');
+
+        // Override the form submit handler
+        var originalOnSubmit = window.WebForm_OnSubmit;
+        window.WebForm_OnSubmit = function () {
+            // First run the original validation
+            if (originalOnSubmit && !originalOnSubmit()) {
+                return false;
+            }
+
+            // Check if at least one invoice exists in the subgrid
+            var invoiceSubgrid = document.querySelector('#invoices .entity-grid');
+            var invoiceRows = document.querySelectorAll('#invoices .view-grid tbody tr[data-id]');
+
+            if (!invoiceRows || invoiceRows.length === 0) {
+                // Remove any existing error message
+                var existingError = document.getElementById('invoice-validation-error');
+                if (existingError) {
+                    existingError.remove();
+                }
+
+                // Create and display error message
+                var errorDiv = document.createElement('div');
+                errorDiv.id = 'invoice-validation-error';
+                errorDiv.className = 'alert alert-danger alert-block';
+                errorDiv.role = 'alert';
+                errorDiv.style.marginTop = '10px';
+                errorDiv.innerHTML = '<strong>Validation Error:</strong> Please add at least one invoice before submitting.';
+
+                var invoiceSection = document.getElementById('invoices');
+                if (invoiceSection) {
+                    invoiceSection.parentNode.insertBefore(errorDiv, invoiceSection);
+                    invoiceSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+
+                return false;
+            }
+
+            // Remove error message if validation passes
+            var existingError = document.getElementById('invoice-validation-error');
+            if (existingError) {
+                existingError.remove();
+            }
+
+            return true;
+        };
+
+        // Also add validation when clicking the Update button directly
+        if (updateButton) {
+            updateButton.addEventListener('click', function (e) {
+                var invoiceRows = document.querySelectorAll('#invoices .view-grid tbody tr[data-id]');
+
+                if (!invoiceRows || invoiceRows.length === 0) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    // Show error message
+                    var existingError = document.getElementById('invoice-validation-error');
+                    if (existingError) {
+                        existingError.remove();
+                    }
+
+                    var errorDiv = document.createElement('div');
+                    errorDiv.id = 'invoice-validation-error';
+                    errorDiv.className = 'alert alert-danger alert-block';
+                    errorDiv.role = 'alert';
+                    errorDiv.style.marginTop = '10px';
+                    errorDiv.innerHTML = '<strong>Validation Error:</strong> Please add at least one invoice before submitting.';
+
+                    var invoiceSection = document.getElementById('invoices');
+                    if (invoiceSection) {
+                        invoiceSection.parentNode.insertBefore(errorDiv, invoiceSection);
+                        invoiceSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+
+                    return false;
+                }
+            }, true);
+        }
+    });
+</script>
+
+<!-- Client-Side Invoice Total Calculator -->
+<script>
+    $(document).ready(function () {
+        console.log('📊 Client-Side Invoice Total Calculator initialized');
+
+        // Configuration
+        var CONFIG = {
+            invoiceTotalFieldId: 'aahl_invoicetotalamount',
+            amountPendingFieldId: 'aahl_amountpending',
+            amountPaidFieldId: 'aahl_amountpaid',
+            invoiceSubgridSelector: '#invoices .view-grid',
+            // Adjust this if your invoice amount column has a specific attribute name
+            invoiceAmountAttributeName: 'aahl_totalamount'
+        };
+
+        /**
+         * Parse money value from text (handles ₹, $, commas, etc.)
+         */
+        function parseMoneyValue(text) {
+            if (!text) return 0;
+            var cleaned = text
+                .replace(/₹/g, '')
+                .replace(/\$/g, '')
+                .replace(/Rs\.?/g, '')
+                .replace(/,/g, '')
+                .trim();
+            var value = parseFloat(cleaned);
+            return isNaN(value) ? 0 : value;
+        }
+
+        /**
+         * Format number as currency
+         */
+        function formatCurrency(amount) {
+            return amount.toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        /**
+     * Get invoice amount from a row (Total Amount column only)
+     */
+        function getInvoiceAmountFromRow($row) {
+            var amount = 0;
+
+            // Method 1: Try to find by attribute name (most specific)
+            var $amountCell = $row.find('[data-attribute="' + CONFIG.invoiceAmountAttributeName + '"]');
+            if ($amountCell.length) {
+                amount = parseMoneyValue($amountCell.text());
+                console.log('    Found by attribute: ₹' + formatCurrency(amount));
+                return amount;
+            }
+
+            // Method 2: Find the FIRST cell with a currency value (likely the Total Amount)
+            // Stop after finding the first one to avoid duplicates
+            $row.find('td').each(function () {
+                if (amount > 0) return false; // Already found, stop searching
+
+                var text = $(this).text().trim();
+                if (text.includes('₹') || text.includes('$') || text.includes('Rs')) {
+                    var val = parseMoneyValue(text);
+                    if (val > 0) {
+                        amount = val;
+                        console.log('    Found in cell: ' + text + ' → ₹' + formatCurrency(amount));
+                        return false; // Stop after first match
+                    }
+                }
+            });
+
+            return amount;
+        }
+
+        /**
+         * Calculate total from invoice subgrid
+         */
+        function calculateInvoiceTotal() {
+            var subgrid = $(CONFIG.invoiceSubgridSelector);
+            if (!subgrid.length) {
+                console.log('⏳ Invoice subgrid not found yet');
+                return 0;
+            }
+
+            var total = 0;
+            var rowCount = 0;
+
+            console.log('📝 Calculating invoice total...');
+
+            // Find all invoice rows - ONLY from the main subgrid, NOT from modals/popups
+            // Use :not() to exclude any rows inside modal dialogs
+            subgrid.filter(':not(.modal *)').find('tbody tr[data-id][data-entity="invoice"]').each(function () {
+                var $row = $(this);
+
+                // Double-check: skip if this row is inside a modal
+                if ($row.closest('.modal').length > 0) {
+                    console.log('  ⊗ Skipping row inside modal');
+                    return; // continue to next iteration
+                }
+
+                var amount = getInvoiceAmountFromRow($row);
+
+                if (amount > 0) {
+                    total += amount;
+                    rowCount++;
+                    console.log('  Invoice ' + rowCount + ': ₹' + formatCurrency(amount));
+                }
+            });
+
+            console.log('💰 Total for ' + rowCount + ' invoice(s): ₹' + formatCurrency(total));
+            return total;
+        }
+
+        /**
+         * Update both Invoice Total and Amount Pending fields
+         */
+        function updateFields() {
+            // Calculate invoice total
+            var invoiceTotal = calculateInvoiceTotal();
+
+            // Update Invoice Total Amount field
+            var invoiceTotalField = $('#' + CONFIG.invoiceTotalFieldId);
+            if (invoiceTotalField.length) {
+                invoiceTotalField.val(formatCurrency(invoiceTotal));
+                console.log('✅ Updated Invoice Total Amount: ₹' + formatCurrency(invoiceTotal));
+            }
+
+            // Calculate and update Amount Pending
+            var amountPaidField = $('#' + CONFIG.amountPaidFieldId);
+            var amountPendingField = $('#' + CONFIG.amountPendingFieldId);
+
+            if (amountPaidField.length && amountPendingField.length) {
+                var amountPaid = parseMoneyValue(amountPaidField.val());
+                var amountPending = invoiceTotal - amountPaid;
+
+                // Ensure it's not negative
+                amountPending = Math.max(0, amountPending);
+
+                amountPendingField.val(formatCurrency(amountPending));
+                console.log('✅ Updated Amount Pending: ₹' + formatCurrency(amountPending) + ' (Total: ₹' + formatCurrency(invoiceTotal) + ' - Paid: ₹' + formatCurrency(amountPaid) + ')');
+            }
+        }
+
+        /**
+         * Monitor for subgrid changes
+         */
+        function startMonitoring() {
+            // Initial calculation after page loads
+            setTimeout(updateFields, 1000);
+
+            // Monitor for modal close (when invoices are added/edited)
+            $(document).on('hidden.bs.modal', '.modal', function () {
+                console.log('🔔 Modal closed - recalculating...');
+                setTimeout(updateFields, 500);
+            });
+
+            // Monitor for DOM changes in the subgrid area
+            var invoicesSection = document.querySelector('#invoices');
+            if (invoicesSection) {
+                var observer = new MutationObserver(function () {
+                    updateFields();
+                });
+
+                observer.observe(invoicesSection, {
+                    childList: true,
+                    subtree: true
+                });
+
+                console.log('👀 Monitoring invoice subgrid for changes');
+            }
+
+            // Also recalculate when Amount Paid changes
+            $('#' + CONFIG.amountPaidFieldId).on('change keyup', function () {
+                console.log('💵 Amount Paid changed - recalculating pending amount...');
+                setTimeout(updateFields, 100);
+            });
+
+            // Periodic check as backup
+            setInterval(updateFields, 3000);
+        }
+
+        // Start monitoring
+        startMonitoring();
+    });
+</script>
+
+<style>
+    html[dir=ltr] .crmEntityFormView .actions .btn:first-child {
+        margin-right: 0px !important;
+        margin-left: 28px !important;
+    }
+
+    html[dir=ltr] .entity-notes .note .metadata {
+        text-align: left;
+        padding: 0px;
+    }
+
+    .crmEntityFormView .section-title {
+        border-bottom-width: 0;
+        margin-bottom: 5px;
+        margin-left: 20px;
+    }
+
+    /* Hide file upload section completely */
+    .file-cell,
+    .file-cell .tr,
+    label[for="AttachFile"],
+    #AttachFile,
+    #UploadButton,
+    .ContainerForFile,
+    .file-upload-area {
+        display: none !important;
+    }
+
+    /* Hide any row containing file upload elements */
+    tr:has(.file-cell),
+    tr:has(#AttachFile),
+    tr:has(#UploadButton) {
+        display: none !important;
+    }
+
+    /* Hide metadata sections (timestamp and author) */
+    .metadata,
+    .col-sm-3.metadata,
+    .postedon,
+    .createdby {
+        display: none !important;
+    }
+
+    /* Make content column take full width when metadata is hidden */
+    .col-sm-9.content {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 0 0 100% !important;
+        margin-left: 0 !important;
+    }
+</style>
+
+<div class="row sectionBlockLayout text-left"
+    style="display: flex; flex-wrap: wrap; margin: 0px 0px 0px 250px; min-height: auto; padding: 8px;">
+    <div class="container" style="display: flex; flex-wrap: wrap;">
+        <div class="col-md-12 columnBlockLayout"
+            style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px; margin: 60px 0px;">
+            {% entityform name: 'Payment Proofs - Power Pages Update' %}
+        </div>
+    </div>
+</div>

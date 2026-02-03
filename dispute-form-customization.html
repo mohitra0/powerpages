@@ -1,0 +1,217 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Auto-populate Customer field (lookup)
+        var customerNameField = document.getElementById('customerid_name');
+        var customerIdField = document.getElementById('customerid');
+        var customerEntityField = document.getElementById('customerid_entityname');
+
+        if (customerNameField && customerIdField) {
+            // Set the customer name (display value)
+            customerNameField.value = '{{ user.parentcustomerid.name }}';
+
+            // Set the customer ID (GUID value)
+            customerIdField.value = '{{ user.parentcustomerid.id }}';
+
+            // Set entity name for the lookup
+            if (customerEntityField) {
+                customerEntityField.value = 'account';
+            }
+
+            // Make the field read-only
+            customerNameField.setAttribute('readonly', 'readonly');
+            customerNameField.style.backgroundColor = '#f5f5f5';
+            customerNameField.style.cursor = 'not-allowed';
+
+            // REMOVE the clear button completely
+            var customerClearButton = document.querySelector('.clearlookupfield[title*="Customer"]');
+            if (customerClearButton) {
+                customerClearButton.remove();
+                console.log('✅ Customer clear button removed');
+            }
+
+            // REMOVE the lookup button
+            var customerLookupButton = document.querySelector('.launchentitylookup[title*="Customer"]');
+            if (customerLookupButton) {
+                customerLookupButton.remove();
+                console.log('✅ Customer lookup button removed');
+            }
+
+            console.log('✅ Customer auto-populated:', customerNameField.value);
+        }
+
+        // Auto-populate Contact field (lookup)
+        var contactNameField = document.getElementById('primarycontactid_name');
+        var contactIdField = document.getElementById('primarycontactid');
+        var contactEntityField = document.getElementById('primarycontactid_entityname');
+
+        if (contactNameField && contactIdField) {
+            // Set the contact name (display value) - using current user's contact
+            contactNameField.value = '{{ user.fullname }}';
+
+            // Set the contact ID (GUID value)
+            contactIdField.value = '{{ user.contactid }}';
+
+            // Set entity name for the lookup
+            if (contactEntityField) {
+                contactEntityField.value = 'contact';
+            }
+
+            // Make the field read-only
+            contactNameField.setAttribute('readonly', 'readonly');
+            contactNameField.style.backgroundColor = '#f5f5f5';
+            contactNameField.style.cursor = 'not-allowed';
+
+            // REMOVE the clear button completely
+            var contactClearButton = document.querySelector('.clearlookupfield[title*="Contact"]');
+            if (contactClearButton) {
+                contactClearButton.remove();
+                console.log('✅ Contact clear button removed');
+            }
+
+            // REMOVE the lookup button
+            var contactLookupButton = document.querySelector('.launchentitylookup[title*="Contact"]');
+            if (contactLookupButton) {
+                contactLookupButton.remove();
+                console.log('✅ Contact lookup button removed');
+            }
+
+            console.log('✅ Contact auto-populated:', contactNameField.value);
+        }
+
+        // ========================================
+        // CASCADING DROPDOWN: Category → Sub-Category
+        // ========================================
+        var categoryField = document.getElementById('aahl_casecategory');
+        var subCategoryField = document.getElementById('aahl_casesubcategory');
+
+        if (categoryField && subCategoryField) {
+            // Define the mapping of categories to their sub-categories
+            var categoryMapping = {
+                '311880000': [ // Invoice Issue
+                    { value: '311880000', text: 'Invoice Issue - Incorrect Amount' },
+                    { value: '311880001', text: 'Invoice Issue - Duplicate Invoice Request' },
+                    { value: '311880002', text: 'Invoice Issue - Missing Invoice' }
+                ],
+                '311880001': [ // Payment Issue
+                    { value: '311880003', text: 'Payment Issue - Payment applied to wrong invoice' },
+                    { value: '311880004', text: 'Payment Issue - Payment Proof Issue' },
+                    { value: '311880005', text: 'Payment Issue - Payment Status reflecting incorrectly' }
+                ],
+                '311880002': [ // Document Upload Issue
+                    { value: '311880006', text: 'Document Upload Issue - Incorrect Document Upload' }
+                ],
+                '311880003': [ // Portal Glitches
+                    { value: '311880007', text: 'Portal Glitches - Login Issue' }
+                ],
+                '311880004': [ // General Queries
+                    { value: '311880008', text: 'General Queries - Miscellaneous' }
+                ]
+            };
+
+            // Function to filter sub-categories based on selected category
+            function filterSubCategories() {
+                var selectedCategory = categoryField.value;
+
+                // Clear all existing options except the first "Select" option
+                subCategoryField.innerHTML = '<option value="" label="Select" aria-label="Select">Select</option>';
+
+                if (!selectedCategory || selectedCategory === '') {
+                    // If no category is selected, disable sub-category field
+                    subCategoryField.disabled = true;
+                    subCategoryField.style.backgroundColor = '#f5f5f5';
+                    subCategoryField.style.cursor = 'not-allowed';
+                    console.log('⚠️ No category selected - Sub-category field disabled');
+                } else {
+                    // Enable sub-category field
+                    subCategoryField.disabled = false;
+                    subCategoryField.style.backgroundColor = '';
+                    subCategoryField.style.cursor = '';
+
+                    // Get the relevant sub-categories for the selected category
+                    var relevantSubCategories = categoryMapping[selectedCategory];
+
+                    if (relevantSubCategories && relevantSubCategories.length > 0) {
+                        // Add only the relevant sub-category options
+                        relevantSubCategories.forEach(function (subCat) {
+                            var option = document.createElement('option');
+                            option.value = subCat.value;
+                            option.text = subCat.text;
+                            subCategoryField.appendChild(option);
+                        });
+                        console.log('✅ Filtered sub-categories for category:', selectedCategory);
+                    }
+                }
+
+                // Mark the field as dirty for form tracking
+                if (typeof setIsDirty === 'function') {
+                    setIsDirty(subCategoryField.id);
+                }
+            }
+
+            // Initialize: disable sub-category field on page load if no category is selected
+            filterSubCategories();
+
+            // Add event listener to category field to trigger filtering
+            categoryField.addEventListener('change', filterSubCategories);
+
+            console.log('✅ Cascading dropdown initialized');
+        }
+    });
+</script>
+
+<style>
+    /* Backup CSS to ensure buttons stay hidden */
+    .clearlookupfield[title*="Customer"],
+    .launchentitylookup[title*="Customer"],
+    .clearlookupfield[title*="Contact"],
+    .launchentitylookup[title*="Contact"] {
+        display: none !important;
+    }
+
+    /* Fix width of Customer and Contact lookup fields to match other fields */
+    .entity-form .lookup.form-control-cell .control,
+    .entity-form .text.form-control-cell .control,
+    .entity-form .picklist-cell .control,
+    .entity-form .datetime.form-control-cell .control,
+    .entity-form .money.form-control-cell .control {
+        width: 100% !important;
+    }
+
+    /* Make lookup input same width as text inputs */
+    .entity-form input.lookup.form-control,
+    .entity-form input.text.form-control {
+        width: 100% !important;
+    }
+
+    /* Ensure input-group (for lookup fields) takes full width */
+    .entity-form .lookup.form-control-cell .input-group {
+        width: 100% !important;
+        display: flex !important;
+    }
+
+    /* Make the lookup input field flexible */
+    .entity-form .lookup.form-control-cell .input-group input {
+        flex: 1 !important;
+    }
+
+    .crmEntityFormView .tab-title {
+        display: none;
+        border-bottom: 1px solid #eee;
+        -ms-text-rendering: optimizelegibility;
+        text-rendering: optimizelegibility;
+    }
+</style>
+
+<div class="row sectionBlockLayout text-left"
+    style="margin: 0px; display: flex; flex-wrap: wrap; min-height: auto; padding: 8px;">
+    <div class="container" style="display: flex; flex-wrap: wrap;">
+        <div class="col-md-12 columnBlockLayout"
+            style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px;">
+            <h5 style="padding-bottom: 20px;">
+                <span><a href="/My-Disputes/">く</a></span> <span><a href="/">🏠︎</a></span> / <a href="/My-Disputes/">My
+                    Disputes</a> / New Dispute Form
+            </h5>
+            {% entityform name: 'Create Case' %}
+        </div>
+    </div>
+</div>

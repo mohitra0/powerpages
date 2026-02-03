@@ -1,0 +1,178 @@
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Change Submit button text to Continue
+        var submitButton = document.getElementById('InsertButton');
+        if (submitButton) {
+            submitButton.value = 'Continue';
+
+            // Update the processing text
+            var originalOnClick = submitButton.getAttribute('onclick');
+            if (originalOnClick) {
+                var updatedOnClick = originalOnClick.replace(/this\.value\s*=\s*'Processing\.\.\.'/g, "this.value = 'Processing...'");
+                submitButton.setAttribute('onclick', updatedOnClick);
+            }
+        }
+
+        // Auto-populate Customer Name from logged-in user's parent account
+        var customerNameField = document.getElementById('aahl_accountname_name');
+        var customerIdField = document.getElementById('aahl_accountname');
+
+        if (customerNameField && customerIdField) {
+            // Set the customer name (display value)
+            customerNameField.value = '{{ user.parentcustomerid.name }}';
+
+            // Set the customer ID (GUID value)
+            customerIdField.value = '{{ user.parentcustomerid.id }}';
+
+            // Set entity name for the lookup
+            var entityNameField = document.getElementById('aahl_accountname_entityname');
+            if (entityNameField) {
+                entityNameField.value = 'account';
+            }
+
+            // Make the field read-only
+            customerNameField.setAttribute('readonly', 'readonly');
+            customerNameField.style.backgroundColor = '#f5f5f5';
+            customerNameField.style.cursor = 'not-allowed';
+
+            // REMOVE the clear button completely (not just hide)
+            var clearButton = document.querySelector('.clearlookupfield[title*="Customer Name"]');
+            if (clearButton) {
+                clearButton.remove();
+                console.log('✅ Clear button removed');
+            }
+
+            // REMOVE the lookup button as well
+            var lookupButton = document.querySelector('.launchentitylookup[title*="Customer Name"]');
+            if (lookupButton) {
+                lookupButton.remove();
+                console.log('✅ Lookup button removed');
+            }
+
+            console.log('✅ Customer auto-populated:', customerNameField.value);
+        }
+
+        // REMOVE the Timeline section completely from DOM
+        var timelineSection = document.querySelector('fieldset[aria-label="Timeline"]');
+        if (timelineSection) {
+            timelineSection.remove();
+            console.log('✅ Timeline section removed');
+        }
+
+        // REMOVE the Invoices section completely from DOM
+        var invoicesSection = document.querySelector('fieldset[aria-label="Invoices"]');
+        if (invoicesSection) {
+            invoicesSection.remove();
+            console.log('✅ Invoices section removed');
+        }
+
+        // Reduce gap before "Add File" section
+        var fileCell = document.querySelector('.file-cell');
+        if (fileCell) {
+            var fileRow = fileCell.closest('.tr');
+            if (fileRow) {
+                fileRow.style.marginTop = '0';
+                fileRow.style.paddingTop = '0';
+            }
+            fileCell.style.paddingTop = '10px';
+            console.log('✅ File upload spacing reduced');
+        }
+
+        // REMOVE all empty table rows (rows with only empty cells)
+        var allRows = document.querySelectorAll('.entity-form table.section tr');
+        allRows.forEach(function (row) {
+            var cells = row.querySelectorAll('td');
+            var isEmpty = true;
+
+            cells.forEach(function (cell) {
+                // Check if cell has any meaningful content
+                if (cell.textContent.trim() !== '' ||
+                    cell.querySelector('input, select, textarea, button, .control')) {
+                    isEmpty = false;
+                }
+            });
+
+            // Remove the row if it's completely empty
+            if (isEmpty) {
+                row.remove();
+                console.log('✅ Empty row removed');
+            }
+        });
+    });
+</script>
+
+<style>
+    /* Backup CSS to ensure removed sections stay gone */
+    fieldset[aria-label="Timeline"],
+    fieldset[aria-label="Invoices"] {
+        display: none !important;
+    }
+
+    /* Reduce spacing before file upload */
+    .file-cell,
+    .file-cell .tr {
+        margin-top: 0 !important;
+        padding-top: 10px !important;
+    }
+
+    /* FIX: Make all form cells have consistent spacing */
+    .entity-form table.section tr td.cell {
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+    }
+
+    /* FIX: Ensure Customer Name field has same width as other fields */
+    .entity-form .lookup.form-control-cell .control,
+    .entity-form .text.form-control-cell .control,
+    .entity-form .picklist-cell .control,
+    .entity-form .datetime.form-control-cell .control,
+    .entity-form .money.form-control-cell .control {
+        width: 100% !important;
+    }
+
+    /* FIX: Make lookup input same width as text inputs */
+    .entity-form input.lookup.form-control,
+    .entity-form input.text.form-control {
+        width: 100% !important;
+    }
+
+    /* FIX: Ensure input-group (for lookup fields) takes full width */
+    .entity-form .lookup.form-control-cell .input-group {
+        width: 100% !important;
+        display: flex !important;
+    }
+
+    /* FIX: Make the lookup input field flexible */
+    .entity-form .lookup.form-control-cell .input-group input {
+        flex: 1 !important;
+    }
+
+    /* FIX: Remove extra margins/padding that might cause misalignment */
+    .entity-form table.section {
+        margin-top: 0 !important;
+    }
+
+    /* FIX: Consistent spacing between all rows */
+    .entity-form table.section tr {
+        margin-bottom: 0 !important;
+    }
+
+    /* FIX: Remove gap before file upload section specifically */
+    fieldset[aria-label="General"]+* {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+</style>
+<div class="row sectionBlockLayout text-left"
+    style="display: flex; margin: 0px 0px 0px 250px; flex-wrap: wrap; min-height: auto; padding: 8px;">
+    <div class="container" style="display: flex; flex-wrap: wrap;">
+        <div class="col-md-12 columnBlockLayout"
+            style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px;">
+            <h5 style="padding-bottom: 20px;">
+                <span><a href="/My-Payments/">く</a></span> <span><a href="/">🏠︎</a></span> / <a href="/My-Payments/">My
+                    Payments</a> / New Payment Proof Form
+            </h5>
+            {% entityform name: 'Payment Proofs - Power Pages' %}
+        </div>
+    </div>
+</div>

@@ -1,0 +1,86 @@
+<div class="row sectionBlockLayout text-left"
+    style="display: flex; flex-wrap: wrap; margin: 0px 0px 0px 250px; min-height: auto; padding: 8px;">
+    <div class="container" style="display: flex; flex-wrap: wrap;">
+        <div class="col-md-12 columnBlockLayout"
+            style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px; margin: 60px 0px;">
+            {% include 'entity_list' key: 'All Articles (2)' isModern:'true' %}</div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // Wait for the DOM to be fully loaded
+        document.addEventListener('DOMContentLoaded', function () {
+            initArticleClickHandler();
+        });
+
+        // Also run when the page is ready (for Power Pages dynamic content)
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            setTimeout(initArticleClickHandler, 1000);
+        }
+
+        function initArticleClickHandler() {
+            // Use MutationObserver to handle dynamically loaded content
+            const observer = new MutationObserver(function (mutations) {
+                attachClickHandlers();
+            });
+
+            // Start observing the document for changes
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+
+            // Initial attachment
+            attachClickHandlers();
+        }
+
+        function attachClickHandlers() {
+            // Find all article rows in the DetailsList
+            const articleRows = document.querySelectorAll('.ms-DetailsRow[data-automationid="DetailsRow"]');
+
+            articleRows.forEach(function (row) {
+                // Skip if already processed
+                if (row.dataset.clickHandlerAttached) return;
+                row.dataset.clickHandlerAttached = 'true';
+
+                // Add pointer cursor to indicate clickability
+                row.style.cursor = 'pointer';
+
+                // Add click event listener
+                row.addEventListener('click', function (e) {
+                    // Don't navigate if clicking on action menu button or other interactive elements
+                    if (e.target.closest('[aria-label="Action Menu"]') ||
+                        e.target.closest('.ms-Button--hasMenu')) {
+                        return;
+                    }
+
+                    // Find the article public number cell
+                    const articleNumberCell = row.querySelector('[data-automation-key="articlepublicnumber"]');
+
+                    if (articleNumberCell) {
+                        // Get the article number text (e.g., "KA-01000")
+                        const articleNumber = articleNumberCell.textContent.trim();
+
+                        if (articleNumber) {
+                            // Build the article URL
+                            const articleUrl = '/knowledgebase/article/' + articleNumber;
+
+                            // Navigate to the article page
+                            window.location.href = articleUrl;
+                        }
+                    }
+                });
+
+                // Add hover effect
+                row.addEventListener('mouseenter', function () {
+                    row.style.backgroundColor = '#f3f2f1';
+                });
+
+                row.addEventListener('mouseleave', function () {
+                    row.style.backgroundColor = '';
+                });
+            });
+        }
+    })();
+</script>

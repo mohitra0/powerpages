@@ -1,0 +1,460 @@
+<div class="row sectionBlockLayout text-left" style="display: flex; flex-wrap: wrap; min-height: auto; padding: 8px; width: 100%;">
+
+  <div class="container" style="display: flex; flex-wrap: wrap;"><div class="col-md-12 columnBlockLayout" style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px;">
+
+    <div class="row">
+
+      <div class="col-md-3">
+
+        <h5 style="padding-bottom: 20px;"><span><a href="/">く</a></span> <span><a href="/">🏠︎</a></span> / My Invoices </h5>
+
+      </div>
+
+      <div class="col-md-9 main-btns">
+
+         <button class="default" id="exportInvoicesBtn">📤 Export</button>
+
+         <button class="primary"><a href="/Payments/">✚ Submit Payment Proof</a></button>
+
+         <button class="secondary"><a href="/Create-Dispute/">✚ Create Dispute</a></button>
+
+      </div>
+
+    </div>
+
+    {% include 'entity_list' key: 'All Invoices View, Active Invoices View, Canceled Invoices View' isModern:'true' AISummaryTitle: 'AI Insights' isAISummaryExpanded: 'true' AISummaryChartTypes: '[1,2,3,4,5]' isAISummaryEnabled:'false' isNLSearchEnabled:'false' %}
+
+  </div></div>
+
+</div>
+
+<!-- Excel Export Script -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+<script>
+(function() {
+    'use strict';
+
+    let debugMode = true;
+
+    function log(message, data) {
+        if (debugMode) {
+            console.log('🔍 EXPORT:', message, data !== undefined ? data : '');
+        }
+    }
+
+    function initExport() {
+        const exportBtn = document.getElementById('exportInvoicesBtn') || 
+                         document.querySelector('.main-btns button.default');
+        
+        if (!exportBtn) {
+            log('❌ Export button not found');
+            return;
+        }
+
+        exportBtn.addEventListener('click', handleExport);
+        exportBtn.style.cursor = 'pointer';
+        log('✅ Export initialized');
+    }
+
+    function handleExport(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const exportBtn = document.getElementById('exportInvoicesBtn');
+        const originalText = exportBtn.innerHTML;
+        
+        exportBtn.innerHTML = '⏳ Exporting...';
+        exportBtn.disabled = true;
+
+        let attempts = 0;
+        const maxAttempts = 8;
+        
+        function tryExtract() {
+            attempts++;
+            log('📊 Attempt ' + attempts + '/' + maxAttempts);
+            
+            const data = extractGridData();
+            
+            if (data && data.length > 0) {
+                log('✅ Extracted ' + data.length + ' rows');
+                exportToExcel(data);
+                exportBtn.innerHTML = originalText;
+                exportBtn.disabled = false;
+            } else if (attempts < maxAttempts) {
+                log('⏳ Retrying in 1.5s...');
+                setTimeout(tryExtract, 1500);
+            } else {
+                log('❌ Export failed after ' + maxAttempts + ' attempts');
+                alert('Unable to export. Please wait for the list to fully load and try again.');
+                exportBtn.innerHTML = originalText;
+                exportBtn.disabled = false;
+            }
+        }
+        
+        setTimeout(tryExtract, 1000);
+    }
+
+    function extractGridData() {
+        log('🔍 Searching for grid...');
+        
+        // Find the pages-grid component
+        const pagesGrid = document.querySelector('pages-grid');
+        log('pages-grid element:', pagesGrid);
+        
+        if (!pagesGrid) {
+            log('❌ pages-grid not found');
+            return [];
+        }
+
+        // Method 1: Check shadow DOM
+        let data = extractFromShadowDOM(pagesGrid);
+        if (data.length > 0) {
+            log('✅ Shadow DOM extraction succeeded');
+            return data;
+        }
+
+        // Method 2: Check regular DOM inside pages-grid
+        data = extractFromRegularDOM(pagesGrid);
+        if (data.length > 0) {
+            log('✅ Regular DOM extraction succeeded');
+            return data;
+        }
+
+        // Method 3: Search the entire document for role="row"
+        data = extractFromDocument();
+        if (data.length > 0) {
+            log('✅ Document-wide extraction succeeded');
+            return data;
+        }
+
+        // Method 4: Try Power Pages Client API
+        data = extractFromClientAPI();
+        if (data.length > 0) {
+            log('✅ Client API extraction succeeded');
+            return data;
+        }
+
+        log('❌ All extraction methods failed');
+        return [];
+    }
+
+    function extractFromShadowDOM(element) {
+        log('Method 1: Checking shadow DOM');
+        
+        if (!element.shadowRoot) {
+            log('No shadow root found');
+            return [];
+        }
+
+        const shadowRoot = element.shadowRoot;
+        log('Shadow root exists');
+        
+        const rows = shadowRoot.querySelectorAll('[role="row"]');
+        log('Shadow DOM rows found:', rows.length);
+        
+        return extractDataFromRows(rows);
+    }
+
+    function extractFromRegularDOM(element) {
+        log('Method 2: Checking regular DOM');
+        
+        const rows = element.querySelectorAll('[role="row"]');
+        log('Regular DOM rows found:', rows.length);
+        
+        if (rows.length > 0) {
+            return extractDataFromRows(rows);
+        }
+
+        // Try finding nested grid structures
+        const nestedGrid = element.querySelector('[role="grid"]');
+        if (nestedGrid) {
+            log('Found nested grid');
+            const nestedRows = nestedGrid.querySelectorAll('[role="row"]');
+            log('Nested grid rows:', nestedRows.length);
+            return extractDataFromRows(nestedRows);
+        }
+
+        return [];
+    }
+
+    function extractFromDocument() {
+        log('Method 3: Searching entire document');
+        
+        // Search for any grid in the document
+        const allRows = document.querySelectorAll('[role="row"]');
+        log('Document rows found:', allRows.length);
+        
+        if (allRows.length > 0) {
+            return extractDataFromRows(allRows);
+        }
+
+        // Try finding Fluent UI grid structures
+        const fluentGrid = document.querySelector('[data-automationid="DetailsList"]');
+        if (fluentGrid) {
+            log('Found Fluent UI grid');
+            const fluentRows = fluentGrid.querySelectorAll('[role="row"]');
+            return extractDataFromRows(fluentRows);
+        }
+
+        return [];
+    }
+
+    function extractFromClientAPI() {
+        log('Method 4: Trying Power Pages Client API');
+        
+        if (!window.$pages) {
+            log('window.$pages not available');
+            return [];
+        }
+
+        try {
+            log('$pages API available:', Object.keys(window.$pages));
+            
+            // Try to get grid data from the API
+            // This is speculative - the actual API might be different
+            if (window.$pages.grid && typeof window.$pages.grid.getData === 'function') {
+                const gridData = window.$pages.grid.getData();
+                log('Grid data from API:', gridData);
+                return gridData;
+            }
+        } catch (error) {
+            log('Client API error:', error.message);
+        }
+
+        return [];
+    }
+
+    function extractDataFromRows(rows) {
+        if (!rows || rows.length === 0) {
+            return [];
+        }
+
+        let headers = [];
+        let headerRow = null;
+        const data = [];
+
+        // Find header row
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const columnHeaders = row.querySelectorAll('[role="columnheader"]');
+            
+            if (columnHeaders.length > 0) {
+                headerRow = row;
+                headers = Array.from(columnHeaders).map(cell => {
+                    let text = cell.textContent || cell.innerText || '';
+                    text = text.replace(/[▲▼↑↓⬆⬇]/g, '').trim();
+                    // Get aria-label as fallback
+                    if (!text && cell.getAttribute('aria-label')) {
+                        text = cell.getAttribute('aria-label');
+                    }
+                    return text;
+                }).filter(h => h && h.length > 0);
+                
+                log('Headers found:', headers);
+                break;
+            }
+        }
+
+        if (headers.length === 0) {
+            log('⚠️ No headers found');
+            return [];
+        }
+
+        // Extract data rows
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            
+            if (row === headerRow) continue;
+            if (row.querySelector('[role="columnheader"]')) continue;
+            
+            const cells = row.querySelectorAll('[role="gridcell"]');
+            
+            if (cells.length === 0) continue;
+            
+            const rowData = {};
+            let hasData = false;
+            
+            for (let j = 0; j < cells.length; j++) {
+                const cell = cells[j];
+                const headerName = headers[j] || 'Column_' + (j + 1);
+                
+                // Try multiple ways to get cell content
+                let value = '';
+                
+                // Method 1: Text content
+                value = cell.textContent || cell.innerText || '';
+                
+                // Method 2: Input value
+                if (!value) {
+                    const input = cell.querySelector('input, select, textarea');
+                    if (input && input.value) {
+                        value = input.value;
+                    }
+                }
+                
+                // Method 3: Link text
+                if (!value) {
+                    const link = cell.querySelector('a');
+                    if (link) {
+                        value = link.textContent || link.innerText || '';
+                    }
+                }
+                
+                // Method 4: aria-label
+                if (!value) {
+                    value = cell.getAttribute('aria-label') || '';
+                }
+                
+                // Method 5: data attribute
+                if (!value) {
+                    value = cell.getAttribute('data-value') || '';
+                }
+                
+                value = value.trim().replace(/\s+/g, ' ');
+                rowData[headerName] = value;
+                
+                if (value.length > 0) {
+                    hasData = true;
+                }
+            }
+            
+            if (hasData) {
+                data.push(rowData);
+            }
+        }
+
+        log('Extracted rows:', data.length);
+        return data;
+    }
+
+    function exportToExcel(data) {
+        try {
+            if (typeof XLSX === 'undefined') {
+                exportToCSV(data);
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(data);
+            
+            // Auto-size columns
+            const colWidths = [];
+            if (data.length > 0) {
+                Object.keys(data[0]).forEach(key => {
+                    let maxLen = key.length;
+                    data.forEach(row => {
+                        const val = String(row[key] || '');
+                        maxLen = Math.max(maxLen, val.length);
+                    });
+                    colWidths.push({ wch: Math.min(maxLen + 2, 50) });
+                });
+            }
+            ws['!cols'] = colWidths;
+            
+            XLSX.utils.book_append_sheet(wb, ws, 'Invoices');
+            
+            const timestamp = new Date().toISOString().slice(0, 10);
+            const fileName = 'Invoices_Export_' + timestamp + '.xlsx';
+            
+            XLSX.writeFile(wb, fileName);
+            
+            log('✅ Export completed:', fileName);
+            alert('✅ Success! Exported ' + data.length + ' records to ' + fileName);
+            
+        } catch (error) {
+            log('❌ Excel export failed:', error);
+            exportToCSV(data);
+        }
+    }
+
+    function exportToCSV(data) {
+        if (data.length === 0) {
+            alert('No data to export');
+            return;
+        }
+
+        const headers = Object.keys(data[0]);
+        let csv = '\ufeff';
+        csv += headers.map(h => '"' + h + '"').join(',') + '\n';
+        
+        data.forEach(row => {
+            const values = headers.map(header => {
+                const value = (row[header] || '').toString();
+                return '"' + value.replace(/"/g, '""') + '"';
+            });
+            csv += values.join(',') + '\n';
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        const timestamp = new Date().toISOString().slice(0, 10);
+        const fileName = 'Invoices_Export_' + timestamp + '.csv';
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', fileName);
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        log('✅ CSV export completed');
+        alert('✅ Success! Exported ' + data.length + ' records to ' + fileName);
+    }
+
+    // Initialize after Power Pages SDK is ready
+    function initialize() {
+        if (window.Microsoft && window.Microsoft.Dynamic365 && window.Microsoft.Dynamic365.Portal) {
+            log('Power Pages portal detected');
+            
+            if (typeof window.Microsoft.Dynamic365.Portal.onPagesClientApiReady === 'function') {
+                log('Waiting for Pages Client API...');
+                
+                window.Microsoft.Dynamic365.Portal.onPagesClientApiReady(function($pages) {
+                    log('✅ Pages Client API ready', $pages);
+                    setTimeout(initExport, 2000);
+                }).catch(function(error) {
+                    log('⚠️ Client API timeout, initializing anyway');
+                    setTimeout(initExport, 2000);
+                });
+            } else {
+                setTimeout(initExport, 3000);
+            }
+        } else {
+            setTimeout(initExport, 3000);
+        }
+    }
+
+    // Start initialization
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(initialize, 1000);
+        });
+    } else {
+        setTimeout(initialize, 1000);
+    }
+
+    // Also try on window load as final fallback
+    window.addEventListener('load', function() {
+        setTimeout(initialize, 2000);
+    });
+
+})();
+</script>
+
+<style>
+.main-btns button.default:hover {
+    background: #e9e9e9;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: all 0.2s ease;
+}
+
+.main-btns button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed !important;
+}
+</style>
+

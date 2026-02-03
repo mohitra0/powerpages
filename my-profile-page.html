@@ -1,0 +1,442 @@
+<div class="row sectionBlockLayout text-left" style="display: flex; flex-wrap: wrap; min-height: auto; padding: 8px; width: 100%;">
+
+  <div class="container" style="display: flex; flex-wrap: wrap; margin-left: 250px;">
+    <div class="col-md-12 columnBlockLayout" style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px;">
+
+      <div class="row">
+        <div class="col-md-12">
+          <h5 style="padding-bottom: 20px;">
+            <span><a href="/">く</a></span> 
+            <span><a href="/">🏠︎</a></span> / Company Profile 
+          </h5>
+        </div>
+      </div>
+
+      <!-- DEBUG INFO -->
+      <div style="background: #f0f0f0; padding: 10px; margin-bottom: 20px; border-radius: 5px; font-family: monospace; font-size: 12px;">
+        <strong>Debug Info:</strong><br>
+        User ID: {{ user.id }}<br>
+        User Contact ID: {{ user.contactid }}<br>
+        User Email: {{ user.email }}<br>
+        User Full Name: {{ user.fullname }}<br>
+      </div>
+
+      <!-- Get Account Data -->
+      {% fetchxml account_query %}
+        <fetch top="1">
+          <entity name="account">
+            <all-attributes />
+            <link-entity name="contact" from="contactid" to="primarycontactid" alias="primarycontact">
+              <filter>
+                <condition attribute="contactid" operator="eq" value="{{ user.id }}" />
+              </filter>
+            </link-entity>
+          </entity>
+        </fetch>
+      {% endfetchxml %}
+
+      {% assign account = account_query.results.entities[0] %}
+
+      {% if account %}
+        <!-- Profile Card -->
+        <div class="profile-container">
+          
+          <!-- Header Section -->
+          <div class="profile-header">
+            <div class="profile-title">
+              <h2>{{ account.name }}</h2>
+              {% if account.accountnumber %}
+                <p class="account-number">Account #{{ account.accountnumber }}</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Profile Details -->
+          <div class="profile-body">
+            
+            <!-- Contact Information -->
+            <div class="info-section">
+              <h3 class="section-title">
+                <i class="fa fa-phone"></i> Contact Information
+              </h3>
+              <div class="info-grid">
+                {% if account.telephone1 %}
+                  <div class="info-item">
+                    <label>Phone</label>
+                    <div class="info-value">
+                      <i class="fa fa-phone"></i> 
+                      <a href="tel:{{ account.telephone1 }}">{{ account.telephone1 }}</a>
+                    </div>
+                  </div>
+                {% endif %}
+
+                {% if account.emailaddress1 %}
+                  <div class="info-item">
+                    <label>Email</label>
+                    <div class="info-value">
+                      <i class="fa fa-envelope"></i> 
+                      <a href="mailto:{{ account.emailaddress1 }}">{{ account.emailaddress1 }}</a>
+                    </div>
+                  </div>
+                {% endif %}
+
+                {% if account.websiteurl %}
+                  <div class="info-item">
+                    <label>Website</label>
+                    <div class="info-value">
+                      <i class="fa fa-globe"></i> 
+                      <a href="{{ account.websiteurl }}" target="_blank">{{ account.websiteurl }}</a>
+                    </div>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Address Information -->
+            {% if account.address1_line1 or account.address1_city %}
+              <div class="info-section">
+                <h3 class="section-title">
+                  <i class="fa fa-map-marker"></i> Address
+                </h3>
+                <div class="info-grid">
+                  <div class="info-item full-width">
+                    <label>Primary Address</label>
+                    <div class="info-value address-block">
+                      {% if account.address1_line1 %}
+                        {{ account.address1_line1 }}<br>
+                      {% endif %}
+                      {% if account.address1_line2 %}
+                        {{ account.address1_line2 }}<br>
+                      {% endif %}
+                      {% if account.address1_city %}
+                        {{ account.address1_city }}{% if account.address1_stateorprovince %}, {{ account.address1_stateorprovince }}{% endif %} {{ account.address1_postalcode }}<br>
+                      {% endif %}
+                      {% if account.address1_country %}
+                        {{ account.address1_country }}
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Company Information -->
+            {% if account.industry or account.numberofemployees or account.revenue %}
+              <div class="info-section">
+                <h3 class="section-title">
+                  <i class="fa fa-briefcase"></i> Company Information
+                </h3>
+                <div class="info-grid">
+                  {% if account.industry %}
+                    <div class="info-item">
+                      <label>Industry</label>
+                      <div class="info-value">{{ account.industry }}</div>
+                    </div>
+                  {% endif %}
+
+                  {% if account.numberofemployees %}
+                    <div class="info-item">
+                      <label>Number of Employees</label>
+                      <div class="info-value">{{ account.numberofemployees }}</div>
+                    </div>
+                  {% endif %}
+
+                  {% if account.revenue %}
+                    <div class="info-item">
+                      <label>Annual Revenue</label>
+                      <div class="info-value">{{ account.revenue | currency }}</div>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Description -->
+            {% if account.description %}
+              <div class="info-section">
+                <h3 class="section-title">
+                  <i class="fa fa-info-circle"></i> About
+                </h3>
+                <div class="info-grid">
+                  <div class="info-item full-width">
+                    <div class="info-value description-text">
+                      {{ account.description }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Additional Information -->
+            {% if account.fax or account.telephone2 or account.telephone3 %}
+              <div class="info-section">
+                <h3 class="section-title">
+                  <i class="fa fa-phone-square"></i> Additional Contact
+                </h3>
+                <div class="info-grid">
+                  {% if account.fax %}
+                    <div class="info-item">
+                      <label>Fax</label>
+                      <div class="info-value">
+                        <i class="fa fa-fax"></i> {{ account.fax }}
+                      </div>
+                    </div>
+                  {% endif %}
+
+                  {% if account.telephone2 %}
+                    <div class="info-item">
+                      <label>Secondary Phone</label>
+                      <div class="info-value">
+                        <i class="fa fa-phone"></i> {{ account.telephone2 }}
+                      </div>
+                    </div>
+                  {% endif %}
+
+                  {% if account.telephone3 %}
+                    <div class="info-item">
+                      <label>Other Phone</label>
+                      <div class="info-value">
+                        <i class="fa fa-phone"></i> {{ account.telephone3 }}
+                      </div>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Account Metadata -->
+            <div class="info-section metadata-section">
+              <div class="info-grid">
+                {% if account.createdon %}
+                  {% assign created_date = account.createdon | date: '%s' | times: 1 %}
+                  {% assign now_timestamp = 'now' | date: '%s' | times: 1 %}
+                  {% assign created_formatted = account.createdon | date: '%d %B %Y' %}
+                  <div class="info-item">
+                    <label>Account Created</label>
+                    <div class="info-value">
+                      <i class="fa fa-calendar"></i> {{ created_formatted }}
+                    </div>
+                  </div>
+                {% endif %}
+
+                {% if account.modifiedon %}
+                  {% assign modified_formatted = account.modifiedon | date: '%d %B %Y' %}
+                  <div class="info-item">
+                    <label>Last Updated</label>
+                    <div class="info-value">
+                      <i class="fa fa-clock-o"></i> {{ modified_formatted }}
+                    </div>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      {% else %}
+        <!-- No Account Found -->
+        <div class="no-profile">
+          <i class="fa fa-building-o" style="font-size: 64px; color: #ccc; margin-bottom: 20px;"></i>
+          <h3>No Company Profile Found</h3>
+          <p>Unable to retrieve company information.</p>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>
+
+<style>
+/* Profile Container */
+.profile-container {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+/* Header Section */
+.profile-header {
+  background: #197ddf;
+  color: #fff;
+  padding: 40px 30px;
+  display: flex;
+  align-items: center;
+  border-bottom: 4px solid #1564b8;
+}
+
+.profile-title h2 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.account-number {
+  margin: 10px 0 0 0;
+  font-size: 16px;
+  opacity: 0.95;
+  color: #fff;
+  font-weight: 500;
+}
+
+/* Profile Body */
+.profile-body {
+  padding: 30px;
+}
+
+/* Info Section */
+.info-section {
+  margin-bottom: 35px;
+  padding-bottom: 25px;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.info-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-title i {
+  color: #197ddf;
+  font-size: 22px;
+}
+
+/* Info Grid */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.info-item.full-width {
+  grid-column: 1 / -1;
+}
+
+.info-item label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0;
+}
+
+.info-value {
+  font-size: 16px;
+  color: #333;
+  padding: 12px 15px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 3px solid #197ddf;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-value i {
+  color: #197ddf;
+  font-size: 16px;
+}
+
+.info-value a {
+  color: #197DDF;
+  text-decoration: none;
+}
+
+.info-value a:hover {
+  text-decoration: underline;
+}
+
+.address-block {
+  display: block;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.description-text {
+  display: block;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+/* Metadata Section */
+.metadata-section {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+  margin-top: 20px;
+  border-bottom: none !important;
+}
+
+.metadata-section .info-value {
+  background: #fff;
+  font-size: 14px;
+}
+
+/* No Profile */
+.no-profile {
+  text-align: center;
+  padding: 80px 20px;
+  color: #999;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  margin-top: 20px;
+}
+
+.no-profile h3 {
+  color: #666;
+  margin-bottom: 10px;
+  font-size: 24px;
+}
+
+.no-profile p {
+  color: #999;
+  font-size: 16px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .profile-header {
+    padding: 30px 20px;
+  }
+
+  .profile-title h2 {
+    font-size: 24px;
+  }
+
+  .profile-body {
+    padding: 20px;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-title {
+    font-size: 18px;
+  }
+}
+</style>
+

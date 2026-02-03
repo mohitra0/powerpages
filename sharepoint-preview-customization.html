@@ -1,0 +1,160 @@
+<!-- SharePoint Preview Customization -->
+<!-- This script intercepts clicks on the 'Active Document Locations' list and opens the SharePoint folder in a modal -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // ==========================================
+        // CONFIGURATION
+        // ==========================================
+        const SHAREPOINT_BASE_URL = "https://adaniltd.sharepoint.com/sites/aahl-custpay-dev";
+        const PARENT_ENTITY_NAME = "account";
+        const CHILD_ENTITY_FOLDER_NAME = "aahl_paymentproofs"; // The folder name for the child entity relationship
+
+        // ==========================================
+        // LIQUID CONTEXT (Server-Side)
+        // ==========================================
+        // We need the Parent Account Name and ID to construct the path: /account/Name_GUID/
+
+        // Get Account Name (e.g., "Starbucks Private Limited")
+        const accountName = "{{ user.parentcustomerid.name }}";
+
+        // Get Account ID (GUID)
+        const accountIdRaw = "{{ user.parentcustomerid.id }}";
+
+        // Format ID: Remove dashes and convert to uppercase to match SharePoint format
+        // e.g. "b9f8c8fa-d0d4-..." -> "B9F8C8FAD0D4..."
+        const accountIdClean = accountIdRaw ? accountIdRaw.replace(/-/g, '').toUpperCase() : "";
+
+        // Construct the Parent Path segment
+        // e.g. "Starbucks Private Limited_B9F8C8FAD0D4..."
+        const parentFolderSegment = (accountName && accountIdClean)
+            ? `${accountName}_${accountIdClean}`
+            : "";
+
+        console.log("SharePoint Preview Config:", {
+            accountName,
+            accountIdClean,
+            parentFolderSegment
+        });
+
+
+        // ==========================================
+        // EVENT LISTENER
+        // ==========================================
+        const gridContainer = document.querySelector(".pages-grid") || document.querySelector(".entity-grid");
+
+        // Using event delegation on the document body to catch the grid whenever it loads/refreshes
+        document.body.addEventListener("click", function (e) {
+            // Check if the clicked element is within a grid row cell matching our target column
+            // We look for the 'Relative URL' column which usually has data-automation-key="relativeurl"
+            // Or we can just trigger on any row click if we can find the relative url in that row
+
+            const targetCell = e.target.closest('div[data-automation-key="relativeurl"]');
+            const targetRow = e.target.closest('.ms-DetailsRow');
+
+            if (targetRow) {
+                // Try to find the relative URL cell within this row
+                const relativeUrlCell = targetRow.querySelector('div[data-automation-key="relativeurl"]');
+
+                if (relativeUrlCell) {
+                    const relativeUrlValue = relativeUrlCell.innerText.trim();
+
+                    if (relativeUrlValue) {
+                        // Stop default behavior (Navigate to Dataverse record)
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        openSharePointPreview(relativeUrlValue);
+                    }
+                }
+            }
+        }, true); // Use capture phase to ensure we intercept before other handlers
+
+
+        // ==========================================
+        // PREVIEW  LOGIC
+        // ==========================================
+        function openSharePointPreview(folderName) {
+            if (!parentFolderSegment) {
+                alert("Error: Could not determine parent Account context for SharePoint path.");
+                return;
+            }
+
+            // Construct the Full URL
+            // Format: Base / ParentEntity / ParentRecord_GUID / ChildEntity / ChildRecordFolder
+            // URL Encoding is important for the Name part
+
+            // Note: We might need to encode URI components specifically for the path
+            // SharePoint usually likes just spaces encoded as %20
+
+            const fullPath = `${SHAREPOINT_BASE_URL}/${PARENT_ENTITY_NAME}/${parentFolderSegment}/${CHILD_ENTITY_FOLDER_NAME}/${folderName}`;
+
+            // Basic URL cleanup just in case
+            const encodedUrl = fullPath.replace(/ /g, '%20');
+
+            console.log("Opening Preview:", encodedUrl);
+
+            showModal(encodedUrl);
+        }
+
+        // ==========================================
+        // MODAL UTILITY
+        // ==========================================
+        function showModal(url) {
+            // Remove existing modal if any
+            const existingModal = document.getElementById("sp-preview-modal");
+            if (existingModal) existingModal.remove();
+
+            // Create Modal HTML
+            const modalHtml = `
+        <div id="sp-preview-modal" style="
+          position: fixed;
+          top: 0; left: 0;
+          width: 100vw; height: 100vh;
+          background: rgba(0,0,0,0.6);
+          z-index: 9999;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        ">
+          <div style="
+            width: 90%;
+            height: 90%;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+          ">
+            <div style="
+              padding: 10px 15px;
+              background: #f0f0f0;
+              border-bottom: 1px solid #ccc;
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+            ">
+              <span style="font-weight: bold; color: #333;">Document Preview</span>
+              <button onclick="document.getElementById('sp-preview-modal').remove()" style="
+                border: none;
+                background: transparent;
+                font-size: 20px;
+                cursor: pointer;
+                color: #666;
+              ">×</button>
+            </div>
+            <iframe src="${url}" style="
+              width: 100%;
+              flex: 1;
+              border: none;
+            "></iframe>
+          </div>
+        </div>
+      `;
+
+            // Append to body
+            document.body.insertAdjacentHTML("beforeend", modalHtml);
+        }
+
+    });
+</script>

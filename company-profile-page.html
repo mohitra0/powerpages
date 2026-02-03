@@ -1,0 +1,511 @@
+<div class="row sectionBlockLayout text-left"
+    style="display: flex; flex-wrap: wrap; min-height: auto; padding: 8px; width: 100%;">
+
+    <div class="container" style="display: flex; flex-wrap: wrap; margin-left: 250px;">
+        <div class="col-md-12 columnBlockLayout"
+            style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px;">
+
+            <div class="row">
+                <div class="col-md-12">
+                    <h5 style="padding-bottom: 20px;">
+                        <span><a href="/">く</a></span>
+                        <span><a href="/">🏠︎</a></span> / Company Profile
+                    </h5>
+                </div>
+            </div>
+
+            <!-- Get Account Data -->
+            {% fetchxml account_query %}
+            <fetch top="1">
+                <entity name="account">
+                    <all-attributes />
+                    <link-entity name="contact" from="contactid" to="primarycontactid" alias="primarycontact">
+                        <filter>
+                            <condition attribute="contactid" operator="eq" value="{{ user.id }}" />
+                        </filter>
+                    </link-entity>
+                </entity>
+            </fetch>
+            {% endfetchxml %}
+
+            {% assign account = account_query.results.entities[0] %}
+
+            {% if account %}
+            <!-- Profile Card -->
+            <div class="profile-container">
+
+                <!-- Header Section -->
+                <div class="profile-header">
+                    <div class="profile-title">
+                        <h2>{{ account.name }}</h2>
+                        {% if account.accountnumber %}
+                        <p class="account-number">Account #{{ account.accountnumber }}</p>
+                        {% endif %}
+                    </div>
+                    <!-- Change Password Button -->
+                    <a href="/en-US/Account/Manage/ChangePassword" class="change-password-btn">
+                        <i class="fa fa-lock"></i> Change Password
+                    </a>
+                </div>
+
+                <!-- Profile Details -->
+                <div class="profile-body">
+
+                    <!-- User Information Section -->
+                    <div class="info-section">
+                        <h3 class="section-title">
+                            <i class="fa fa-user"></i> Your Information
+                        </h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>First Name</label>
+                                <div class="info-value">
+                                    <i class="fa fa-user"></i> {{ user.firstname }}
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <label>Last Name</label>
+                                <div class="info-value">
+                                    <i class="fa fa-user"></i> {{ user.lastname }}
+                                </div>
+                            </div>
+
+                            {% if user.telephone1 %}
+                            <div class="info-item">
+                                <label>Your Phone</label>
+                                <div class="info-value">
+                                    <i class="fa fa-phone"></i>
+                                    <a href="tel:{{ user.telephone1 }}">{{ user.telephone1 }}</a>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if user.emailaddress1 %}
+                            <div class="info-item">
+                                <label>Your Email</label>
+                                <div class="info-value">
+                                    <i class="fa fa-envelope"></i>
+                                    <a href="mailto:{{ user.emailaddress1 }}">{{ user.emailaddress1 }}</a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Contact Information -->
+                    <div class="info-section">
+                        <h3 class="section-title">
+                            <i class="fa fa-phone"></i> Company Contact
+                        </h3>
+                        <div class="info-grid">
+                            {% if account.telephone1 %}
+                            <div class="info-item">
+                                <label>Phone</label>
+                                <div class="info-value">
+                                    <i class="fa fa-phone"></i>
+                                    <a href="tel:{{ account.telephone1 }}">{{ account.telephone1 }}</a>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.emailaddress1 %}
+                            <div class="info-item">
+                                <label>Email</label>
+                                <div class="info-value">
+                                    <i class="fa fa-envelope"></i>
+                                    <a href="mailto:{{ account.emailaddress1 }}">{{ account.emailaddress1 }}</a>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.websiteurl %}
+                            <div class="info-item">
+                                <label>Website</label>
+                                <div class="info-value">
+                                    <i class="fa fa-globe"></i>
+                                    <a href="{{ account.websiteurl }}" target="_blank">{{ account.websiteurl }}</a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Address Information - Simplified -->
+                    {% if account.address1_line1 or account.address1_city %}
+                    <div class="info-section">
+                        <h3 class="section-title">
+                            <i class="fa fa-map-marker"></i> Address
+                        </h3>
+                        <div class="info-grid address-grid">
+                            {% if account.address1_line1 %}
+                            <div class="info-item">
+                                <label>Street</label>
+                                <div class="info-value">
+                                    <i class="fa fa-road"></i> {{ account.address1_line1 }}{% if account.address1_line2
+                                    %}, {{ account.address1_line2 }}{% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.address1_city %}
+                            <div class="info-item">
+                                <label>City</label>
+                                <div class="info-value">
+                                    <i class="fa fa-building"></i> {{ account.address1_city }}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.address1_stateorprovince %}
+                            <div class="info-item">
+                                <label>State/Province</label>
+                                <div class="info-value">
+                                    <i class="fa fa-map"></i> {{ account.address1_stateorprovince }}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.address1_postalcode %}
+                            <div class="info-item">
+                                <label>Postal Code</label>
+                                <div class="info-value">
+                                    <i class="fa fa-hashtag"></i> {{ account.address1_postalcode }}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.address1_country %}
+                            <div class="info-item">
+                                <label>Country</label>
+                                <div class="info-value">
+                                    <i class="fa fa-globe"></i> {{ account.address1_country }}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Company Information -->
+                    {% if account.industry or account.numberofemployees or account.revenue %}
+                    <div class="info-section">
+                        <h3 class="section-title">
+                            <i class="fa fa-briefcase"></i> Company Information
+                        </h3>
+                        <div class="info-grid">
+                            {% if account.industry %}
+                            <div class="info-item">
+                                <label>Industry</label>
+                                <div class="info-value">{{ account.industry }}</div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.numberofemployees %}
+                            <div class="info-item">
+                                <label>Number of Employees</label>
+                                <div class="info-value">{{ account.numberofemployees }}</div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.revenue %}
+                            <div class="info-item">
+                                <label>Annual Revenue</label>
+                                <div class="info-value">{{ account.revenue | currency }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Description -->
+                    {% if account.description %}
+                    <div class="info-section">
+                        <h3 class="section-title">
+                            <i class="fa fa-info-circle"></i> About
+                        </h3>
+                        <div class="info-grid">
+                            <div class="info-item full-width">
+                                <div class="info-value description-text">
+                                    {{ account.description }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Additional Information -->
+                    {% if account.fax or account.telephone2 or account.telephone3 %}
+                    <div class="info-section">
+                        <h3 class="section-title">
+                            <i class="fa fa-phone-square"></i> Additional Contact
+                        </h3>
+                        <div class="info-grid">
+                            {% if account.fax %}
+                            <div class="info-item">
+                                <label>Fax</label>
+                                <div class="info-value">
+                                    <i class="fa fa-fax"></i> {{ account.fax }}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.telephone2 %}
+                            <div class="info-item">
+                                <label>Secondary Phone</label>
+                                <div class="info-value">
+                                    <i class="fa fa-phone"></i> {{ account.telephone2 }}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if account.telephone3 %}
+                            <div class="info-item">
+                                <label>Other Phone</label>
+                                <div class="info-value">
+                                    <i class="fa fa-phone"></i> {{ account.telephone3 }}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- REMOVED: Account Created and Last Updated sections -->
+
+                </div>
+
+            </div>
+
+            {% else %}
+            <!-- No Account Found -->
+            <div class="no-profile">
+                <i class="fa fa-building-o" style="font-size: 64px; color: #ccc; margin-bottom: 20px;"></i>
+                <h3>No Company Profile Found</h3>
+                <p>Unable to retrieve company information.</p>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+<style>
+    /* Profile Container */
+    .profile-container {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        margin-top: 20px;
+    }
+
+    /* Header Section */
+    .profile-header {
+        background: #197ddf;
+        color: #fff;
+        padding: 40px 30px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 4px solid #1564b8;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .profile-title h2 {
+        margin: 0;
+        font-size: 32px;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .account-number {
+        margin: 10px 0 0 0;
+        font-size: 16px;
+        opacity: 0.95;
+        color: #fff;
+        font-weight: 500;
+    }
+
+    /* Change Password Button */
+    .change-password-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #fff;
+        color: #197ddf;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .change-password-btn:hover {
+        background: #f0f0f0;
+        color: #1564b8;
+        text-decoration: none;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .change-password-btn i {
+        font-size: 16px;
+    }
+
+    /* Profile Body */
+    .profile-body {
+        padding: 30px;
+    }
+
+    /* Info Section */
+    .info-section {
+        margin-bottom: 35px;
+        padding-bottom: 25px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .info-section:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+
+    .section-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .section-title i {
+        color: #197ddf;
+        font-size: 22px;
+    }
+
+    /* Info Grid */
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+    }
+
+    /* Address Grid - More compact */
+    .address-grid {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .info-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .info-item label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #666;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin: 0;
+    }
+
+    .info-value {
+        font-size: 16px;
+        color: #333;
+        padding: 12px 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border-left: 3px solid #197ddf;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .info-value i {
+        color: #197ddf;
+        font-size: 16px;
+    }
+
+    .info-value a {
+        color: #197DDF;
+        text-decoration: none;
+    }
+
+    .info-value a:hover {
+        text-decoration: underline;
+    }
+
+    .description-text {
+        display: block;
+        line-height: 1.8;
+        white-space: pre-wrap;
+    }
+
+    /* No Profile */
+    .no-profile {
+        text-align: center;
+        padding: 80px 20px;
+        color: #999;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
+    }
+
+    .no-profile h3 {
+        color: #666;
+        margin-bottom: 10px;
+        font-size: 24px;
+    }
+
+    .no-profile p {
+        color: #999;
+        font-size: 16px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .profile-header {
+            padding: 30px 20px;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .profile-title h2 {
+            font-size: 24px;
+        }
+
+        .change-password-btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .profile-body {
+            padding: 20px;
+        }
+
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .address-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .section-title {
+            font-size: 18px;
+        }
+    }
+</style>

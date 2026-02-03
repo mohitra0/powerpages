@@ -1,0 +1,504 @@
+<div class="row sectionBlockLayout text-left" style="display: flex; flex-wrap: wrap; min-height: auto; padding: 8px; width: 100%;">
+
+  <div class="container" style="display: flex; flex-wrap: wrap; margin-left: 250px;">
+    <div class="col-md-12 columnBlockLayout" style="flex-grow: 1; display: flex; flex-direction: column; min-width: 250px; padding: 16px;">
+
+      <div class="row">
+        <div class="col-md-6">
+          <h5 style="padding-bottom: 20px;">
+            <span><a href="/">く</a></span> 
+            <span><a href="/">🏠︎</a></span> / My Documents 
+          </h5>
+        </div>
+        <div class="col-md-6" style="text-align: right;">
+          <input type="text" id="searchDocs" placeholder="🔍 Search documents..." style="padding: 8px; border-radius: 5px; border: 1px solid #ccc; width: 250px;">
+        </div>
+      </div>
+
+      <!-- DEBUG INFO -->
+      <div style="background: #f0f0f0; padding: 10px; margin-bottom: 20px; border-radius: 5px; font-family: monospace; font-size: 12px;">
+        <strong>Debug Info:</strong><br>
+        User ID: {{ user.id }}<br>
+        User Contact ID: {{ user.contactid }}<br>
+        User Email: {{ user.email }}<br>
+        User Name: {{ user.fullname }}<br>
+        Website ID: {{ website.id }}<br>
+      </div>
+
+      <!-- Documents Gallery -->
+      <div class="documents-gallery">
+        {% fetchxml user_annotations_query %}
+          <fetch>
+            <entity name="annotation">
+              <attribute name="annotationid" />
+              <attribute name="filename" />
+              <attribute name="filesize" />
+              <attribute name="mimetype" />
+              <attribute name="isdocument" />
+              <attribute name="subject" />
+              <attribute name="createdon" />
+              <filter type="and">
+                <condition attribute="isdocument" operator="eq" value="true" />
+              </filter>
+              <order attribute="createdon" descending="true" />
+            </entity>
+          </fetch>
+        {% endfetchxml %}
+        
+        <!-- DEBUG: Show query results -->
+        <div style="background: #fff3cd; padding: 10px; margin-bottom: 20px; border-radius: 5px; font-family: monospace; font-size: 12px;">
+          <strong>Query Debug:</strong><br>
+          Results count: {{ user_annotations_query.results.entities.size }}<br>
+          {% if user_annotations_query.results.entities.size > 0 %}
+            First document filename: {{ user_annotations_query.results.entities[0].filename }}<br>
+            First document ID: {{ user_annotations_query.results.entities[0].annotationid }}<br>
+            First document IsDocument: {{ user_annotations_query.results.entities[0].isdocument }}<br>
+          {% endif %}
+        </div>
+        
+        {% assign user_annotations = user_annotations_query.results.entities %}
+        
+        {% if user_annotations.size > 0 %}
+          <!-- DEBUG: Found annotations -->
+          <div style="background: #d4edda; padding: 10px; margin-bottom: 20px; border-radius: 5px; font-family: monospace; font-size: 12px;">
+            <strong>✅ Found {{ user_annotations.size }} document(s)</strong>
+          </div>
+          
+          <div class="gallery-grid">
+            {% for note in user_annotations %}
+              <!-- DEBUG: Processing note -->
+              {% comment %}
+              Note ID: {{ note.annotationid }}
+              Filename: {{ note.filename }}
+              IsDocument: {{ note.isdocument }}
+              {% endcomment %}
+              
+              {% if note.isdocument == true or note.isdocument == 1 %}
+                <!-- DEBUG: Processing document {{ forloop.index }} -->
+                {% assign file_name = note.filename | default: "Unknown" %}
+                {% assign file_extension = file_name | split: '.' | last | downcase | default: "file" %}
+                {% assign file_size = note.filesize | default: 0 %}
+                {% assign file_size_kb = file_size | divided_by: 1024 %}
+                {% assign created_date = note.createdon | date: '%b %d, %Y' | default: "N/A" %}
+                
+                <div class="document-card" data-filename="{{ file_name | downcase }}" data-type="{{ file_extension }}">
+                  <div class="document-preview">
+                    {% if file_extension == 'jpg' or file_extension == 'jpeg' or file_extension == 'png' or file_extension == 'gif' or file_extension == 'bmp' or file_extension == 'webp' %}
+                      <!-- Image Preview -->
+                      {% assign timestamp = 'now' | date: '%s' %}
+                      <img src="/_entity/annotation/{{ note.annotationid }}/{{ website.id }}?t={{ timestamp }}" 
+                           alt="{{ file_name }}" 
+                           class="preview-image"
+                           onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                      <div class="preview-icon" style="display:none;">
+                        <i class="fa fa-file-image-o"></i>
+                        <span class="file-ext">{{ file_extension | upcase }}</span>
+                      </div>
+                    {% elsif file_extension == 'pdf' %}
+                      <!-- PDF Icon -->
+                      <div class="preview-icon pdf-icon">
+                        <i class="fa fa-file-pdf-o"></i>
+                        <span class="file-ext">PDF</span>
+                      </div>
+                    {% elsif file_extension == 'doc' or file_extension == 'docx' %}
+                      <!-- Word Icon -->
+                      <div class="preview-icon word-icon">
+                        <i class="fa fa-file-word-o"></i>
+                        <span class="file-ext">{{ file_extension | upcase }}</span>
+                      </div>
+                    {% elsif file_extension == 'xls' or file_extension == 'xlsx' %}
+                      <!-- Excel Icon -->
+                      <div class="preview-icon excel-icon">
+                        <i class="fa fa-file-excel-o"></i>
+                        <span class="file-ext">{{ file_extension | upcase }}</span>
+                      </div>
+                    {% elsif file_extension == 'zip' or file_extension == 'rar' %}
+                      <!-- Archive Icon -->
+                      <div class="preview-icon archive-icon">
+                        <i class="fa fa-file-archive-o"></i>
+                        <span class="file-ext">{{ file_extension | upcase }}</span>
+                      </div>
+                    {% else %}
+                      <!-- Generic File Icon -->
+                      <div class="preview-icon generic-icon">
+                        <i class="fa fa-file-o"></i>
+                        <span class="file-ext">{{ file_extension | upcase }}</span>
+                      </div>
+                    {% endif %}
+                  </div>
+                  
+                  <div class="document-info">
+                    <div class="document-name" title="{{ file_name }}">{{ file_name }}</div>
+                    <div class="document-meta">
+                      <span class="file-size">{{ file_size_kb }} KB</span>
+                      <span class="file-date">{{ created_date }}</span>
+                    </div>
+                    {% if note.subject %}
+                      <div class="document-subject">{{ note.subject }}</div>
+                    {% endif %}
+                  </div>
+                  
+                  <div class="document-actions">
+                    <a href="/_entity/annotation/{{ note.annotationid }}/{{ website.id }}" 
+                       download="{{ file_name }}" 
+                       class="btn-download" 
+                       title="Download"
+                       target="_blank">
+                      <i class="fa fa-download"></i> Download
+                    </a>
+                    {% if file_extension == 'jpg' or file_extension == 'jpeg' or file_extension == 'png' or file_extension == 'gif' or file_extension == 'pdf' %}
+                      <button onclick="viewDocument('{{ note.annotationid }}', '{{ file_name }}', '{{ file_extension }}', '{{ website.id }}')" 
+                              class="btn-view" 
+                              title="View">
+                        <i class="fa fa-eye"></i> View
+                      </button>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <!-- DEBUG: No annotations found -->
+          <div style="background: #f8d7da; padding: 10px; margin-bottom: 20px; border-radius: 5px; font-family: monospace; font-size: 12px;">
+            <strong>⚠️ No annotations returned from query</strong><br>
+            This could mean:<br>
+            - No files have been uploaded yet<br>
+            - Table permissions are not set correctly<br>
+            - Files are not marked as documents (isdocument = false)<br>
+          </div>
+          
+          <div class="no-documents">
+            <i class="fa fa-folder-open-o" style="font-size: 64px; color: #ccc; margin-bottom: 20px;"></i>
+            <h3>No Documents Found</h3>
+            <p>You haven't uploaded any documents yet.</p>
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal for viewing documents -->
+<div id="documentModal" class="modal-overlay" style="display:none;">
+  <div class="modal-content">
+    <span class="modal-close" onclick="closeDocumentModal()">&times;</span>
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<style>
+/* Gallery Layout */
+.documents-gallery {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+  padding: 10px;
+}
+
+/* Document Card */
+.document-card {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.document-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+  border-color: #197DDF;
+}
+
+/* Preview Section */
+.document-preview {
+  height: 200px;
+  background: #f5f5f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+
+.preview-icon i {
+  font-size: 64px;
+  margin-bottom: 10px;
+}
+
+.file-ext {
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 10px;
+}
+
+/* Different file type colors */
+.pdf-icon {
+  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%) !important;
+}
+
+.word-icon {
+  background: linear-gradient(135deg, #2980b9 0%, #2c3e50 100%) !important;
+}
+
+.excel-icon {
+  background: linear-gradient(135deg, #27ae60 0%, #229954 100%) !important;
+}
+
+.archive-icon {
+  background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%) !important;
+}
+
+.generic-icon {
+  background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%) !important;
+}
+
+/* Document Info */
+.document-info {
+  padding: 15px;
+  flex-grow: 1;
+}
+
+.document-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 5px;
+}
+
+.document-subject {
+  font-size: 12px;
+  color: #888;
+  font-style: italic;
+  margin-top: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Document Actions */
+.document-actions {
+  padding: 10px 15px;
+  border-top: 1px solid #e0e0e0;
+  display: flex;
+  gap: 10px;
+}
+
+.btn-download, .btn-view {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.btn-download {
+  background: #197DDF;
+  color: #fff;
+}
+
+.btn-download:hover {
+  background: #1564b8;
+  color: #fff;
+  text-decoration: none;
+}
+
+.btn-view {
+  background: #f0f0f0;
+  color: #333;
+}
+
+.btn-view:hover {
+  background: #e0e0e0;
+}
+
+/* No Documents */
+.no-documents {
+  text-align: center;
+  padding: 60px 20px;
+  color: #999;
+}
+
+.no-documents h3 {
+  color: #666;
+  margin-bottom: 10px;
+}
+
+/* Search Box */
+#searchDocs {
+  margin-bottom: 20px;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.8);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  background: #fff;
+  border-radius: 12px;
+  max-width: 90%;
+  max-height: 90%;
+  overflow: auto;
+  position: relative;
+  padding: 20px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  font-size: 32px;
+  cursor: pointer;
+  color: #999;
+}
+
+.modal-close:hover {
+  color: #333;
+}
+
+#modalBody img {
+  max-width: 100%;
+  height: auto;
+}
+
+#modalBody iframe {
+  width: 100%;
+  height: 600px;
+  border: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 15px;
+  }
+  
+  .document-preview {
+    height: 150px;
+  }
+  
+  .preview-icon i {
+    font-size: 48px;
+  }
+}
+</style>
+
+<script>
+// Search functionality
+document.getElementById('searchDocs').addEventListener('input', function(e) {
+  const searchTerm = e.target.value.toLowerCase();
+  const cards = document.querySelectorAll('.document-card');
+  
+  cards.forEach(card => {
+    const filename = card.getAttribute('data-filename');
+    const filetype = card.getAttribute('data-type');
+    
+    if (filename.includes(searchTerm) || filetype.includes(searchTerm)) {
+      card.style.display = 'flex';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+});
+
+// View document in modal
+function viewDocument(annotationId, fileName, fileType, websiteId) {
+  const modal = document.getElementById('documentModal');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+  
+  modalTitle.textContent = fileName;
+  
+  const timestamp = new Date().getTime();
+  const fileUrl = '/_entity/annotation/' + annotationId + '/' + websiteId + '?t=' + timestamp;
+  
+  if (fileType === 'pdf') {
+    modalBody.innerHTML = '<iframe src="' + fileUrl + '#view=FitH"></iframe>';
+  } else {
+    modalBody.innerHTML = '<img src="' + fileUrl + '" alt="' + fileName + '">';
+  }
+  
+  modal.style.display = 'flex';
+}
+
+// Close modal
+function closeDocumentModal() {
+  const modal = document.getElementById('documentModal');
+  modal.style.display = 'none';
+  document.getElementById('modalBody').innerHTML = '';
+}
+
+// Close modal on outside click
+document.getElementById('documentModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    closeDocumentModal();
+  }
+});
+
+// Close modal on Escape key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeDocumentModal();
+  }
+});
+</script>
+
